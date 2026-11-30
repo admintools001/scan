@@ -296,10 +296,21 @@
 
     function setConfirmBtnEnabled(enabled) {
       const btn = document.getElementById('confirmSendBtn');
-      if (btn) {
-        btn.disabled = !enabled;
+      if (!btn) return;
+      btn.disabled = !enabled;
+      if (enabled) {
+        btn.style.setProperty('background-color', '#0d6efd', 'important');
+        btn.style.setProperty('color', '#ffffff', 'important');
+        btn.style.setProperty('opacity', '1', 'important');
+        btn.style.setProperty('cursor', 'pointer', 'important');
+      } else {
+        btn.style.setProperty('background-color', '#6c757d', 'important');
+        btn.style.setProperty('color', '#ffffff', 'important');
+        btn.style.setProperty('opacity', '0.6', 'important');
+        btn.style.setProperty('cursor', 'not-allowed', 'important');
       }
     }
+
 
 
 
