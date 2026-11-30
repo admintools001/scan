@@ -127,10 +127,8 @@
     }
 
 
-/* 下方資訊卡與按鈕區：固定高度不壓縮、不溢出 */
+    /* 下方資訊卡與按鈕區：固定高度不壓縮、不溢出 */
     .card {
-      position: relative;
-      z-index: 20;
       width: 100%;
       max-width: 400px;
       margin: 8px auto 0;
@@ -165,8 +163,6 @@
       cursor: not-allowed;
     }
     .action-btn-row {
-      position: relative;
-      z-index: 20;
       width: 100%;
       max-width: 400px;
       margin: 10px auto 0;
@@ -177,9 +173,6 @@
       gap: 10px;
       flex-shrink: 0;
     }
-
-
-
     .btn-cancel-scan {
       flex: 1;
       margin-top: 0;
@@ -205,7 +198,7 @@
       color: #ffffff;
       opacity: 0.65;
     }
-.btn-rescan {
+    .btn-rescan {
       width: 100%;
       max-width: 400px;
       margin: 8px auto 0;
@@ -216,20 +209,6 @@
       background-color: #dc3545;
       color: #ffffff;
       flex-shrink: 0;
-    }
-
-    /* [建議新增] 全域按鈕按壓過渡動畫與雙軌觸控回饋（與主系統 index.html 同步） */
-    button:not(:disabled) {
-      transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1), filter 0.14s ease, box-shadow 0.14s ease !important;
-      -webkit-tap-highlight-color: transparent !important;
-      user-select: none !important;
-    }
-
-    button:not(:disabled):active,
-    button:not(:disabled).btn-tactile-pressed {
-      transform: scale(0.95) !important;
-      filter: brightness(0.88) !important;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25) !important;
     }
   </style>
 
@@ -303,21 +282,10 @@
 
     function setConfirmBtnEnabled(enabled) {
       const btn = document.getElementById('confirmSendBtn');
-      if (!btn) return;
-      btn.disabled = !enabled;
-      if (enabled) {
-        btn.style.setProperty('background-color', '#0d6efd', 'important');
-        btn.style.setProperty('color', '#ffffff', 'important');
-        btn.style.setProperty('opacity', '1', 'important');
-        btn.style.setProperty('cursor', 'pointer', 'important');
-      } else {
-        btn.style.setProperty('background-color', '#6c757d', 'important');
-        btn.style.setProperty('color', '#ffffff', 'important');
-        btn.style.setProperty('opacity', '0.6', 'important');
-        btn.style.setProperty('cursor', 'not-allowed', 'important');
+      if (btn) {
+        btn.disabled = !enabled;
       }
     }
-
 
 
 
@@ -511,8 +479,8 @@
         return;
       }
 
-      // 🔧 分流 B：原本借還/轉移/承接模式（先維持確認送出為灰色停用，待主系統核對通過後再啟用）
-      setConfirmBtnEnabled(false);
+      // 🔧 分流 B：原本借還/轉移/承接模式（完全維持原邏輯）
+      setConfirmBtnEnabled(true);
       setRescanVisible(true, false);
 
       if (targetWin) {
@@ -523,15 +491,12 @@
             decodedText: cleanText
           }, '*');
         } catch (e) {
-          setStatus('⚠️ 無法連線主系統核對工具資料，請按「重新掃描」');
+          setStatus('掃描解析完成！請核對上方內容後按下「確認送出」');
         }
       } else {
-        setStatus('⚠️ 找不到主系統視窗，請按「取消掃碼」返回主系統重試');
+        setStatus('掃描解析完成！請核對上方內容後按下「確認送出」');
       }
-
-
-
-
+    }
 
     function finishInventoryStageAndReturn() {
       stopCameraStream(false);
@@ -583,28 +548,23 @@
     }
 
     function cancelAndReturnPrev() {
-      stopCameraStream(false);
+      stopCameraStream();
       pendingDecodedText = '';
       isSending = false;
       setConfirmBtnEnabled(false);
       setDecoded('尚未掃描');
-      setStatus('已取消掃碼，正在返回主系統...');
+      setStatus('已取消掃碼，正在返回上一畫面...');
 
       if (window.opener && !window.opener.closed) {
         try {
-          window.opener.postMessage({ type: 'SCAN_CANCELLED' }, '*');
           window.opener.focus();
         } catch (e) {}
-      }
-
-      try {
         window.close();
-      } catch (e) {}
-
-      // [建議新增] 若 iOS Chrome/Safari 限制腳本自動關閉分頁，300ms 後改用明確提示引導切回原分頁
-      setTimeout(function() {
-        setStatus('✅ 已取消掃碼！請點擊下方「所有分頁」切回工具管理系統分頁');
-      }, 300);
+      } else if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.close();
+      }
     }
 
 
@@ -622,13 +582,24 @@
         const statusEl = document.getElementById('statusText');
         const res = event.data.result || {};
         if (statusEl) {
-          if (res.status === 'success') {
-            statusEl.innerHTML =
-              '<div style="font-weight:900; color:#198754; font-size:15px;">✅ 盤點核銷成功！（自動準備掃下一支...）</div>' +
-              '<div style="font-size:13.5px; font-weight:bold; color:#202124;">' +
-                res.category + ' - ' + res.name + ' - ' + res.toolId +
-                '<br><span style="color:#6c757d; font-size:12px;">時間：' + res.scanTime + '</span>' +
-              '</div>';
+
+          
+if (res.status === 'success') {
+            if (res.isBorrowedItem) {
+              statusEl.innerHTML =
+                '<div style="font-weight:900; color:#084298; background:#cfe2ff; padding:6px 8px; border-radius:6px; font-size:15px; margin-bottom:4px;">📢 此工具已被借出！（標示：盤點到被借出之工具）</div>' +
+                '<div style="font-size:13.5px; font-weight:bold; color:#202124;">' +
+                  res.category + ' - ' + res.name + ' - ' + res.toolId +
+                  '<br><span style="color:#6c757d; font-size:12px;">時間：' + res.scanTime + '</span>' +
+                '</div>';
+            } else {
+              statusEl.innerHTML =
+                '<div style="font-weight:900; color:#198754; font-size:15px;">✅ 盤點核銷成功！（自動準備掃下一支...）</div>' +
+                '<div style="font-size:13.5px; font-weight:bold; color:#202124;">' +
+                  res.category + ' - ' + res.name + ' - ' + res.toolId +
+                  '<br><span style="color:#6c757d; font-size:12px;">時間：' + res.scanTime + '</span>' +
+                '</div>';
+            }
           } else if (res.status === 'already') {
             statusEl.innerHTML =
               '<div style="font-weight:900; color:#fd7e14; font-size:15px;">⚠️ 此工具今日已盤點過！（準備掃下一支...）</div>' +
@@ -643,7 +614,6 @@
         setTimeout(function() {
           if (isInventoryMode) initCamera();
         }, 1200);
-
       } else if (event.data.type === 'TOOL_INFO_RESULT') {
         // 確認回傳的是目前這筆剛掃描的條碼結果，避免非同步錯位
         if (event.data.decodedText !== pendingDecodedText) return;
@@ -651,7 +621,6 @@
         if (!statusEl) return;
 
         if (event.data.found) {
-          setConfirmBtnEnabled(true);
           statusEl.innerHTML =
             '<div style="font-weight:bold; color:#198754; margin-bottom:2px;">✅ 掃描解析完成(請核對後[確認送出]或[重新掃描]）：</div>' +
             '<div style="font-size:14px; font-weight:bold; color:#202124;">' +
@@ -660,15 +629,13 @@
               '<br>編號：<span style="color:#0d6efd;">' + event.data.toolId + '</span>' +
             '</div>';
         } else {
-          pendingDecodedText = '';
-          setConfirmBtnEnabled(false);
           statusEl.innerHTML = '<span style="color:#dc3545; font-weight:bold;">⚠️ 查無此工具資料（非本系統 QR-CODE），請按「重新掃描」</span>';
         }
       }
     });
 
 
- window.addEventListener('DOMContentLoaded', function() {
+    window.addEventListener('DOMContentLoaded', function() {
       if (isInventoryMode) {
         const titleEl = document.getElementById('scanPageMainTitle');
         if (titleEl) titleEl.innerText = '📦 倉庫工具盤點掃碼';
@@ -681,27 +648,10 @@
     });
     window.addEventListener('beforeunload', stopCameraStream);
 
-    // [建議新增] 全域按鈕觸控按壓回饋監聽器（解決手機/LINE內建瀏覽器輕點無感問題）
-    (function() {
-      function triggerButtonPressEffect(e) {
-        const targetBtn = e.target.closest('button');
-        if (!targetBtn || targetBtn.disabled) return;
 
-        targetBtn.classList.add('btn-tactile-pressed');
-
-        clearTimeout(targetBtn._pressTimer);
-        targetBtn._pressTimer = setTimeout(function() {
-          targetBtn.classList.remove('btn-tactile-pressed');
-        }, 150);
-      }
-
-      document.addEventListener('touchstart', triggerButtonPressEffect, { passive: true });
-      document.addEventListener('mousedown', triggerButtonPressEffect, { passive: true });
-    })();
 
 
 
   </script>
 </body>
 </html>
-
