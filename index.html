@@ -198,7 +198,7 @@
       color: #ffffff;
       opacity: 0.65;
     }
-    .btn-rescan {
+.btn-rescan {
       width: 100%;
       max-width: 400px;
       margin: 8px auto 0;
@@ -209,6 +209,20 @@
       background-color: #dc3545;
       color: #ffffff;
       flex-shrink: 0;
+    }
+
+    /* [建議新增] 全域按鈕按壓過渡動畫與雙軌觸控回饋（與主系統 index.html 同步） */
+    button:not(:disabled) {
+      transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1), filter 0.14s ease, box-shadow 0.14s ease !important;
+      -webkit-tap-highlight-color: transparent !important;
+      user-select: none !important;
+    }
+
+    button:not(:disabled):active,
+    button:not(:disabled).btn-tactile-pressed {
+      transform: scale(0.95) !important;
+      filter: brightness(0.88) !important;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25) !important;
     }
   </style>
 
@@ -582,24 +596,13 @@
         const statusEl = document.getElementById('statusText');
         const res = event.data.result || {};
         if (statusEl) {
-
-          
-if (res.status === 'success') {
-            if (res.isBorrowedItem) {
-              statusEl.innerHTML =
-                '<div style="font-weight:900; color:#084298; background:#cfe2ff; padding:6px 8px; border-radius:6px; font-size:15px; margin-bottom:4px;">📢 此工具已被借出！（標示：盤點到被借出之工具）</div>' +
-                '<div style="font-size:13.5px; font-weight:bold; color:#202124;">' +
-                  res.category + ' - ' + res.name + ' - ' + res.toolId +
-                  '<br><span style="color:#6c757d; font-size:12px;">時間：' + res.scanTime + '</span>' +
-                '</div>';
-            } else {
-              statusEl.innerHTML =
-                '<div style="font-weight:900; color:#198754; font-size:15px;">✅ 盤點核銷成功！（自動準備掃下一支...）</div>' +
-                '<div style="font-size:13.5px; font-weight:bold; color:#202124;">' +
-                  res.category + ' - ' + res.name + ' - ' + res.toolId +
-                  '<br><span style="color:#6c757d; font-size:12px;">時間：' + res.scanTime + '</span>' +
-                '</div>';
-            }
+          if (res.status === 'success') {
+            statusEl.innerHTML =
+              '<div style="font-weight:900; color:#198754; font-size:15px;">✅ 盤點核銷成功！（自動準備掃下一支...）</div>' +
+              '<div style="font-size:13.5px; font-weight:bold; color:#202124;">' +
+                res.category + ' - ' + res.name + ' - ' + res.toolId +
+                '<br><span style="color:#6c757d; font-size:12px;">時間：' + res.scanTime + '</span>' +
+              '</div>';
           } else if (res.status === 'already') {
             statusEl.innerHTML =
               '<div style="font-weight:900; color:#fd7e14; font-size:15px;">⚠️ 此工具今日已盤點過！（準備掃下一支...）</div>' +
@@ -635,7 +638,7 @@ if (res.status === 'success') {
     });
 
 
-    window.addEventListener('DOMContentLoaded', function() {
+ window.addEventListener('DOMContentLoaded', function() {
       if (isInventoryMode) {
         const titleEl = document.getElementById('scanPageMainTitle');
         if (titleEl) titleEl.innerText = '📦 倉庫工具盤點掃碼';
@@ -648,12 +651,26 @@ if (res.status === 'success') {
     });
     window.addEventListener('beforeunload', stopCameraStream);
 
+    // [建議新增] 全域按鈕觸控按壓回饋監聽器（解決手機/LINE內建瀏覽器輕點無感問題）
+    (function() {
+      function triggerButtonPressEffect(e) {
+        const targetBtn = e.target.closest('button');
+        if (!targetBtn || targetBtn.disabled) return;
 
+        targetBtn.classList.add('btn-tactile-pressed');
+
+        clearTimeout(targetBtn._pressTimer);
+        targetBtn._pressTimer = setTimeout(function() {
+          targetBtn.classList.remove('btn-tactile-pressed');
+        }, 150);
+      }
+
+      document.addEventListener('touchstart', triggerButtonPressEffect, { passive: true });
+      document.addEventListener('mousedown', triggerButtonPressEffect, { passive: true });
+    })();
 
 
 
   </script>
 </body>
 </html>
-
-
