@@ -447,7 +447,7 @@
     }
 
 
-        function handleDecoded(decodedText) {
+    function handleDecoded(decodedText) {
       if (isSending) return;
       stopCameraStream(true);
 
@@ -479,11 +479,12 @@
         return;
       }
 
-      // 🔧 分流 B：原本借還/轉移/承接模式（完全維持原邏輯）
-      setConfirmBtnEnabled(true);
+      // 🔧 分流 B：原本借還/轉移/承接模式
       setRescanVisible(true, false);
 
       if (targetWin) {
+        // 先鎖定確認送出按鈕，等主系統確認為有效工具後再開啟
+        setConfirmBtnEnabled(false);
         setStatus('掃描解析完成！正在核對工具資料... ⏳');
         try {
           targetWin.postMessage({
@@ -491,12 +492,18 @@
             decodedText: cleanText
           }, '*');
         } catch (e) {
+          setConfirmBtnEnabled(true);
           setStatus('掃描解析完成！請核對上方內容後按下「確認送出」');
         }
       } else {
+        setConfirmBtnEnabled(true);
         setStatus('掃描解析完成！請核對上方內容後按下「確認送出」');
       }
     }
+
+
+
+
 
     function finishInventoryStageAndReturn() {
       stopCameraStream(false);
@@ -614,6 +621,7 @@ if (res.status === 'success') {
         setTimeout(function() {
           if (isInventoryMode) initCamera();
         }, 1200);
+   
       } else if (event.data.type === 'TOOL_INFO_RESULT') {
         // 確認回傳的是目前這筆剛掃描的條碼結果，避免非同步錯位
         if (event.data.decodedText !== pendingDecodedText) return;
@@ -621,6 +629,8 @@ if (res.status === 'success') {
         if (!statusEl) return;
 
         if (event.data.found) {
+          // 核對成功：開啟確認送出按鈕
+          setConfirmBtnEnabled(true);
           statusEl.innerHTML =
             '<div style="font-weight:bold; color:#198754; margin-bottom:2px;">✅ 掃描解析完成(請核對後[確認送出]或[重新掃描]）：</div>' +
             '<div style="font-size:14px; font-weight:bold; color:#202124;">' +
@@ -629,9 +639,14 @@ if (res.status === 'success') {
               '<br>編號：<span style="color:#0d6efd;">' + event.data.toolId + '</span>' +
             '</div>';
         } else {
+          // 查無此工具：鎖定按鈕並清空待送出資料，防止誤送
+          setConfirmBtnEnabled(false);
+          pendingDecodedText = '';
           statusEl.innerHTML = '<span style="color:#dc3545; font-weight:bold;">⚠️ 查無此工具資料（非本系統 QR-CODE），請按「重新掃描」</span>';
         }
       }
+
+
     });
 
 
@@ -655,3 +670,4 @@ if (res.status === 'success') {
   </script>
 </body>
 </html>
+
