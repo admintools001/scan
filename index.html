@@ -493,8 +493,8 @@
         return;
       }
 
-      // 🔧 分流 B：原本借還/轉移/承接模式（完全維持原邏輯）
-      setConfirmBtnEnabled(true);
+      // 🔧 分流 B：原本借還/轉移/承接模式（先維持確認送出為灰色停用，待主系統核對通過後再啟用）
+      setConfirmBtnEnabled(false);
       setRescanVisible(true, false);
 
       if (targetWin) {
@@ -505,12 +505,15 @@
             decodedText: cleanText
           }, '*');
         } catch (e) {
-          setStatus('掃描解析完成！請核對上方內容後按下「確認送出」');
+          setStatus('⚠️ 無法連線主系統核對工具資料，請按「重新掃描」');
         }
       } else {
-        setStatus('掃描解析完成！請核對上方內容後按下「確認送出」');
+        setStatus('⚠️ 找不到主系統視窗，請按「取消掃碼」返回主系統重試');
       }
-    }
+
+
+
+
 
     function finishInventoryStageAndReturn() {
       stopCameraStream(false);
@@ -617,6 +620,7 @@
         setTimeout(function() {
           if (isInventoryMode) initCamera();
         }, 1200);
+
       } else if (event.data.type === 'TOOL_INFO_RESULT') {
         // 確認回傳的是目前這筆剛掃描的條碼結果，避免非同步錯位
         if (event.data.decodedText !== pendingDecodedText) return;
@@ -624,6 +628,7 @@
         if (!statusEl) return;
 
         if (event.data.found) {
+          setConfirmBtnEnabled(true);
           statusEl.innerHTML =
             '<div style="font-weight:bold; color:#198754; margin-bottom:2px;">✅ 掃描解析完成(請核對後[確認送出]或[重新掃描]）：</div>' +
             '<div style="font-size:14px; font-weight:bold; color:#202124;">' +
@@ -632,6 +637,8 @@
               '<br>編號：<span style="color:#0d6efd;">' + event.data.toolId + '</span>' +
             '</div>';
         } else {
+          pendingDecodedText = '';
+          setConfirmBtnEnabled(false);
           statusEl.innerHTML = '<span style="color:#dc3545; font-weight:bold;">⚠️ 查無此工具資料（非本系統 QR-CODE），請按「重新掃描」</span>';
         }
       }
@@ -674,3 +681,4 @@
   </script>
 </body>
 </html>
+
