@@ -127,8 +127,10 @@
     }
 
 
-    /* 下方資訊卡與按鈕區：固定高度不壓縮、不溢出 */
+/* 下方資訊卡與按鈕區：固定高度不壓縮、不溢出 */
     .card {
+      position: relative;
+      z-index: 20;
       width: 100%;
       max-width: 400px;
       margin: 8px auto 0;
@@ -163,6 +165,8 @@
       cursor: not-allowed;
     }
     .action-btn-row {
+      position: relative;
+      z-index: 20;
       width: 100%;
       max-width: 400px;
       margin: 10px auto 0;
@@ -173,6 +177,9 @@
       gap: 10px;
       flex-shrink: 0;
     }
+
+
+
     .btn-cancel-scan {
       flex: 1;
       margin-top: 0;
@@ -576,23 +583,28 @@
     }
 
     function cancelAndReturnPrev() {
-      stopCameraStream();
+      stopCameraStream(false);
       pendingDecodedText = '';
       isSending = false;
       setConfirmBtnEnabled(false);
       setDecoded('尚未掃描');
-      setStatus('已取消掃碼，正在返回上一畫面...');
+      setStatus('已取消掃碼，正在返回主系統...');
 
       if (window.opener && !window.opener.closed) {
         try {
+          window.opener.postMessage({ type: 'SCAN_CANCELLED' }, '*');
           window.opener.focus();
         } catch (e) {}
-        window.close();
-      } else if (window.history.length > 1) {
-        window.history.back();
-      } else {
-        window.close();
       }
+
+      try {
+        window.close();
+      } catch (e) {}
+
+      // [建議新增] 若 iOS Chrome/Safari 限制腳本自動關閉分頁，300ms 後改用明確提示引導切回原分頁
+      setTimeout(function() {
+        setStatus('✅ 已取消掃碼！請點擊下方「所有分頁」切回工具管理系統分頁');
+      }, 300);
     }
 
 
